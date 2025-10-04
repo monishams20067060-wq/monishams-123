@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Review Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* CSS for Styling */
+        :root {
+            --primary-color: #e50914; /* Netflix Red */
+            --secondary-color: #141414; /* Dark Background */
+            --text-color: #ffffff;
+            --text-muted: #8c8c8c;
+            --card-bg: #222222;
+            --star-color: #f5c518; /* IMDb Yellow */
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- Movie List Pane (Left) --- */
+        .movies-list-pane {
+            width: 300px;
+            background-color: #181818;
+            padding: 1.5rem 0;
+            overflow-y: auto;
+            border-right: 1px solid #303030;
+        }
+
+        .movies-list-pane h2 {
+            font-size: 1.5rem;
+            padding: 0 1.5rem 1rem;
+            border-bottom: 1px solid #303030;
+        }
+
+        .movie-item {
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            border-bottom: 1px solid #222;
+        }
+        
+        .movie-item:hover {
+            background-color: var(--card-bg);
+        }
+
+        .movie-item.active {
+            background-color: var(--primary-color);
+            font-weight: 700;
+        }
+
+        /* --- Movie Details Pane (Right) --- */
+        .movie-details-pane {
+            flex-grow: 1;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+        
+        #movie-details-content {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .movie-header {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .movie-poster {
+            width: 200px;
+            height: 300px;
+            object-fit: cover;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+        
+        .movie-info h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .movie-info .avg-rating {
+            font-size: 1.2rem;
+            color: var(--star-color);
+            margin-bottom: 1rem;
+        }
+        
+        .movie-info .avg-rating span {
+            font-weight: 700;
+        }
+
+        .movie-info p {
+            line-height: 1.6;
+            color: var(--text-muted);
+        }
+
+        /* --- Reviews Section --- */
+        .reviews-section {
+            margin-bottom: 2rem;
+        }
+
+        .reviews-section h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .review-card {
+            background-color: var(--card-bg);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .review-card .review-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+        
+        .review-card .username {
+            font-weight: 700;
+        }
+        
+        .review-card .rating {
+            color: var(--star-color);
+        }
+
+        .review-card .comment {
+            color: var(--text-muted);
+        }
+
+        #no-reviews {
+            color: var(--text-muted);
+        }
+
+        /* --- Add Review Form --- */
+        .add-review-form {
+            background-color: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 8px;
+        }
+        
+        .add-review-form h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: #333;
+            border: 1px solid #555;
+            border-radius: 4px;
+            color: var(--text-color);
+            font-family: 'Roboto', sans-serif;
+        }
+        
+        .star-rating {
+            font-size: 2rem;
+        }
+        
+        .star-rating .star {
+            cursor: pointer;
+            color: #555;
+            transition: color 0.2s;
+        }
+        
+        .star-rating .star:hover,
+        .star-rating .star.selected {
+            color: var(--star-color);
+        }
+        
+        .submit-btn {
+            padding: 0.75rem 1.5rem;
+            background-color: var(--primary-color);
+            color: var(--text-color);
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .submit-btn:hover {
+            background-color: #b20710;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="movies-list-pane">
+            <h2>Movies</h2>
+            <div id="movies-list">
+                </div>
+        </div>
+
+        <div class="movie-details-pane">
+            <div id="movie-details-content">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        // --- JAVASCRIPT LOGIC ---
+
+        const initialMovieData = [
+            {
+                id: 1,
+                title: "Inception",
+                description: "A thief who steals corporate secrets through the use of dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O.",
+                imageUrl: "https://m.media-amazon.com/images/M/MV5BMjAxMzY3NjcxNF5BMl5BanBnXkFtZTcwNTI5OTM0Mw@@._V1_FMjpg_UX1000_.jpg",
+                reviews: [
+                    { username: "CinephileX", rating: 5, comment: "An absolute masterpiece of filmmaking! The concept is brilliant and the execution is flawless." },
+                    { username: "MovieFan123", rating: 4, comment: "A bit confusing at times, but visually stunning and very original." }
+                ]
+            },
+            {
+                id: 2,
+                title: "The Dark Knight",
+                description: "When the menace known as the Joker wreaks havoc and chaos on the people of Gotham, Batman must accept one of the greatest psychological and physical tests of his ability to fight injustice.",
+                imageUrl: "https://m.media-amazon.com/images/M/MV5BMTMxNTMwODM0NF5BMl5BanBnXkFtZTcwODAyMTk2Mw@@._V1_.jpg",
+                reviews: [
+                    { username: "GothamGuardian", rating: 5, comment: "Heath Ledger's Joker is one of the greatest performances in cinema history." }
+                ]
+            },
+            {
+                id: 3,
+                title: "Interstellar",
+                description: "A team of explorers travel through a wormhole in space in an attempt to ensure humanity's survival.",
+                imageUrl: "https://m.media-amazon.com/images/M/MV5BZjdkOTU3MDktN2IxOS00OGEyLWFmMjktY2FiMmZkNWIyODZiXkEyXkFqcGdeQXVyMTMxODk2OTU@._V1_.jpg",
+                reviews: []
+            }
+        ];
+
+        let movies = [];
+        let currentMovieId = null;
+
+        const moviesListEl = document.getElementById('movies-list');
+        const movieDetailsContentEl = document.getElementById('movie-details-content');
+
+        /**
+         * Load movie data from localStorage or use initial data
+         */
+        const loadMovies = () => {
+            const storedMovies = localStorage.getItem('moviePlatformData');
+            if (storedMovies) {
+                movies = JSON.parse(storedMovies);
+            } else {
+                movies = initialMovieData;
+            }
+            currentMovieId = movies.length > 0 ? movies[0].id : null;
+        };
+
+        /**
+         * Save current movie data to localStorage
+         */
+        const saveMovies = () => {
+            localStorage.setItem('moviePlatformData', JSON.stringify(movies));
+        };
+
+        /**
+         * Renders the list of movies on the left pane
+         */
+        const renderMovieList = () => {
+            moviesListEl.innerHTML = '';
+            movies.forEach(movie => {
+                const movieItem = document.createElement('div');
+                movieItem.className = movie-item ${movie.id === currentMovieId ? 'active' : ''};
+                movieItem.dataset.id = movie.id;
+                movieItem.textContent = movie.title;
+                movieItem.addEventListener('click', () => {
+                    currentMovieId = movie.id;
+                    renderMovieList();
+                    renderMovieDetails();
+                });
+                moviesListEl.appendChild(movieItem);
+            });
+        };
+
+        /**
+         * Renders the details of the currently selected movie
+         */
+        const renderMovieDetails = () => {
+            if (!currentMovieId) {
+                movieDetailsContentEl.innerHTML = '<p>Select a movie to see details.</p>';
+                return;
+            }
+
+            const movie = movies.find(m => m.id === currentMovieId);
+            if (!movie) return;
+
+            // Calculate average rating
+            let avgRating = 0;
+            if (movie.reviews.length > 0) {
+                const totalRating = movie.reviews.reduce((sum, review) => sum + review.rating, 0);
+                avgRating = (totalRating / movie.reviews.length).toFixed(1);
+            }
+            const ratingDisplay = avgRating > 0 ? <span>${avgRating}</span> / 5.0 : 'No ratings yet';
+
+            movieDetailsContentEl.innerHTML = `
+                <div class="movie-header">
+                    <img src="${movie.imageUrl}" alt="${movie.title}" class="movie-poster">
+                    <div class="movie-info">
+                        <h1>${movie.title}</h1>
+                        <div class="avg-rating">⭐ ${ratingDisplay}</div>
+                        <p>${movie.description}</p>
+                    </div>
+                </div>
+                
+                <div class="reviews-section">
+                    <h3>Reviews</h3>
+                    <div id="reviews-list">
+                        ${movie.reviews.length > 0 ? movie.reviews.map(review => `
+                            <div class="review-card">
+                                <div class="review-header">
+                                    <span class="username">${review.username}</span>
+                                    <span class="rating">${'⭐'.repeat(review.rating)}</span>
+                                </div>
+                                <p class="comment">${review.comment}</p>
+                            </div>
+                        `).join('') : '<p id="no-reviews">Be the first to review this movie!</p>'}
+                    </div>
+                </div>
+
+                <div class="add-review-form">
+                    <h3>Add Your Review</h3>
+                    <form id="review-form">
+                        <div class="form-group">
+                            <input type="text" id="username" placeholder="Your Name" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Rating</label>
+                            <div class="star-rating" data-rating="0">
+                                <span class="star" data-value="1">⭐</span>
+                                <span class="star" data-value="2">⭐</span>
+                                <span class="star" data-value="3">⭐</span>
+                                <span class="star" data-value="4">⭐</span>
+                                <span class="star" data-value="5">⭐</span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <textarea id="comment" rows="4" placeholder="Your Review" required></textarea>
+                        </div>
+                        <button type="submit" class="submit-btn">Submit Review</button>
+                    </form>
+                </div>
+            `;
+            
+            setupReviewFormListeners();
+        };
+        
+        /**
+         * Sets up event listeners for the review form (stars and submission)
+         */
+        const setupReviewFormListeners = () => {
+            const form = document.getElementById('review-form');
+            const starRatingContainer = form.querySelector('.star-rating');
+            const stars = form.querySelectorAll('.star');
+
+            starRatingContainer.addEventListener('click', e => {
+                if (e.target.classList.contains('star')) {
+                    const rating = e.target.dataset.value;
+                    starRatingContainer.dataset.rating = rating;
+                    updateStars(rating);
+                }
+            });
+            
+            const updateStars = (rating) => {
+                stars.forEach(star => {
+                    star.classList.toggle('selected', star.dataset.value <= rating);
+                });
+            };
+
+            form.addEventListener('submit', e => {
+                e.preventDefault();
+                const username = document.getElementById('username').value;
+                const comment = document.getElementById('comment').value;
+                const rating = parseInt(starRatingContainer.dataset.rating);
+                
+                if (!username || !comment || rating === 0) {
+                    alert('Please fill in all fields and provide a rating.');
+                    return;
+                }
+                
+                addReview(username, rating, comment);
+            });
+        };
+        
+        /**
+         * Adds a new review to the current movie
+         */
+        const addReview = (username, rating, comment) => {
+            const movie = movies.find(m => m.id === currentMovieId);
+            if (movie) {
+                movie.reviews.push({ username, rating, comment });
+                saveMovies();
+                renderMovieDetails(); // Re-render to show the new review
+            }
+        };
+
+        // --- Initialize the App ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMovies();
+            renderMovieList();
+            renderMovieDetails();
+        });
+
+    </script>
+</body>
+</html>
